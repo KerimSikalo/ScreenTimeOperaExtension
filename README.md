@@ -2,7 +2,7 @@
 
 A lightweight browser extension that tracks your active browsing time across different websites. Get insights into your web habits with automatic idle detection and local data storage.
 
-![Version](https://img.shields.io/badge/version-0.2.1-blue)
+![Version](https://img.shields.io/badge/version-0.3.0-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![Chrome Extension](https://img.shields.io/badge/Opera-Extension-red)
 
@@ -18,8 +18,11 @@ You can install the extension directly from the official Opera Add-ons store:
 * **Real-time Tracking** – Monitors active time on each website with per-second precision
 * **Smart Idle Detection** – Automatically pauses tracking when you're inactive (customizable threshold)
 * **100% Local Storage** – All data stays on your device using browser storage APIs—no servers, no external tracking
-* **Daily Statistics** – View total browsing time and breakdown by website
+* **Daily Statistics** – View total browsing time and breakdown by website, with site icons
+* **Weekly Overview** – Bar chart of the last 7 days; click any day to see its breakdown
+* **Toolbar Badge** – Today's total (e.g. "45m", "1.5h") shown right on the extension icon
 * **Customizable Settings** – Adjust idle detection sensitivity to fit your workflow
+* **Dark Mode** – Light, Dark, or Auto (follows your system theme), selectable in Settings
 * **Minimal Footprint** – Lightweight background service worker that runs efficiently in the background
 
 ## How It Works
@@ -65,7 +68,9 @@ The same process works for Chromium-based browsers:
 Click the extension icon to see:
 
 * **Total active time today** displayed prominently
-* **List of websites** ranked by time spent (top 20)
+* **Last 7 days chart** – hover a bar for its total, click it to view that day, plus the trend vs the previous 7 days
+* **List of websites** with their icons, share of the day (% and bar), ranked by time spent – top 10, with **Show all** for the rest
+* **Site details** – click a website to see its own 7-day chart, average, share of all browsing, and trend
 * **Reset button** to clear today's data
 * **Settings link** to customize behavior
 
@@ -73,17 +78,23 @@ Click the extension icon to see:
 
 Access extension options to configure:
 
-* **Idle Threshold** – How long (in seconds) before the extension considers you inactive
+* **Idle Threshold** – How long before the extension considers you inactive, in seconds or minutes
 
-  * Minimum: 5 seconds
+  * Range: 10 seconds – 60 minutes
   * Default: 60 seconds
   * Adjust based on your browsing habits
+
+* **Theme** – Auto (follows system), Light, or Dark
+* **Show time on toolbar icon** – Turn the badge with today's total on or off
 
 ## Project Structure
 
 ```
 ScreenTimeOperaExtension/
 ├── manifest.json          # Extension configuration
+├── common.js              # Shared helpers (local date keys)
+├── theme.css              # Light/dark color tokens
+├── theme.js               # Applies the theme chosen in Settings
 ├── background.js          # Service worker (tracks and aggregates data)
 ├── content_script.js      # Page-level script (monitors activity)
 ├── popup.html            # Extension popup interface
@@ -102,7 +113,8 @@ ScreenTimeOperaExtension/
 
 * Receives "ping" messages from active content scripts
 * Aggregates time per hostname and per day
-* Manages local storage with the schema: `{ daily: { "YYYY-MM-DD": { total: seconds, bySite: { hostname: seconds } } } }`
+* Manages local storage with one key per (local-time) day: `{ "day_YYYY-MM-DD": { total: seconds, bySite: { hostname: seconds } } }`
+* Serializes all writes through a queue so concurrent pings never overwrite each other
 * Auto-prunes data older than 60 days
 
 ### Content Script (content_script.js)
@@ -134,11 +146,9 @@ See PRIVACY_POLICY.md for details.
 The extension requests these permissions:
 
 * `storage` – To save and retrieve browsing statistics
-* `tabs` – To access tab information
-* `alarms` – To schedule periodic data cleanup
-* `scripting` – To inject content scripts into pages
-* `activeTab` – To work with the currently active tab
-* `<all_urls>` – To track time on any website
+* `alarms` – To schedule periodic data cleanup and reset the badge at midnight
+* `favicon` – To show website icons from the browser's own favicon cache (no network requests)
+* `<all_urls>` (host permission) – To run the activity-tracking content script on any website
 
 All permissions are used only for local tracking and data management.
 
@@ -154,8 +164,7 @@ All permissions are used only for local tracking and data management.
 
 Potential enhancements for future versions:
 
-* Weekly/monthly statistics and charts
-* Dark mode UI
+* Monthly statistics
 * Customizable time goals and alerts
 * Data export (CSV/JSON)
 * Notifications for excessive usage

@@ -3,132 +3,345 @@
 <head>
   <meta charset="utf-8">
   <title>Screen Time</title>
+  <link rel="stylesheet" href="theme.css">
+  <script src="theme.js"></script>
   <style>
     * {
       margin: 0;
       padding: 0;
       box-sizing: border-box;
     }
-    
-    body { 
+
+    body {
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
       width: 360px;
       padding: 0;
-      background: #f8f9fa;
-      color: #1a1a1a;
-      transition: background 0.3s, color 0.3s;
+      background: var(--bg);
+      color: var(--text);
     }
-    
-    body.dark-mode {
-      background: #1a1a1a;
-      color: #e8e8e8;
-    }
-    
+
     .container {
       padding: 20px;
     }
-    
+
     .header {
       margin-bottom: 20px;
     }
-    
-    h2 { 
+
+    h2 {
       font-size: 20px;
       font-weight: 600;
       margin-bottom: 4px;
       display: flex;
       align-items: center;
       gap: 8px;
-      color: #2c3e50;
+      color: var(--text);
     }
-    
+
     .icon {
       width: 28px;
       height: 28px;
       border-radius: 6px;
     }
-    
+
     .card {
-      background: white;
+      background: var(--surface);
       border-radius: 12px;
       padding: 18px;
       margin-bottom: 14px;
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
-      border: 1px solid #e8e8e8;
+      box-shadow: 0 1px 3px var(--shadow);
+      border: 1px solid var(--border);
     }
-    
-    .time { 
+
+    .time {
       font-size: 44px;
       font-weight: 700;
       margin-bottom: 6px;
       letter-spacing: -1px;
-      color: #2c3e50;
+      color: var(--text);
     }
-    
-    .small { 
-      color: #7f8c8d;
+
+    .small {
+      color: var(--muted);
       font-size: 13px;
       font-weight: 500;
     }
-    
+
+    /* ---- Last 7 days bar chart ---- */
+    .week {
+      position: relative;
+      display: flex;
+      gap: 6px;
+      margin-top: 18px;
+    }
+
+    .day {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 6px;
+      padding: 0;
+      background: none;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .day:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .bar-area {
+      height: 64px;
+      display: flex;
+      align-items: flex-end;
+      border-bottom: 1px solid var(--border-strong);
+    }
+
+    .bar {
+      width: 100%;
+      border-radius: 4px 4px 0 0;
+      background: var(--accent);
+      opacity: 0.4;
+      transition: opacity 0.15s;
+    }
+
+    .bar.empty {
+      opacity: 0;
+    }
+
+    .day:hover .bar:not(.empty) {
+      opacity: 0.65;
+    }
+
+    .day[aria-pressed="true"] .bar:not(.empty) {
+      opacity: 1;
+    }
+
+    .day-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .day[aria-pressed="true"] .day-label {
+      color: var(--text);
+    }
+
+    .week-tooltip {
+      position: absolute;
+      bottom: calc(100% - 4px);
+      left: 0;
+      transform: translateX(-50%);
+      padding: 6px 9px;
+      background: var(--text);
+      color: var(--surface);
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      border-radius: 6px;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.1s;
+      z-index: 1;
+    }
+
+    .week-tooltip.show {
+      opacity: 1;
+    }
+
+    .week-summary {
+      margin-top: 12px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .week-summary strong {
+      color: var(--text-2);
+      font-weight: 600;
+    }
+
     h3 {
       font-size: 15px;
       font-weight: 600;
       margin-bottom: 12px;
-      color: #2c3e50;
+      color: var(--text);
     }
-    
+
     .sites-wrapper {
       max-height: 240px;
       overflow-y: auto;
       margin: -4px -4px 0 -4px;
       padding: 4px;
     }
-    
-    ul { 
+
+    ul {
       list-style: none;
       padding: 0;
     }
-    
-    li { 
-      background: #f8f9fa;
-      padding: 12px 14px;
+
+    li {
       margin-bottom: 6px;
+    }
+
+    /* Each site row is a button that opens the site's detail view */
+    .site-row {
+      position: relative;
+      overflow: hidden;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      padding: 12px 14px;
+      background: var(--surface-2);
+      color: inherit;
+      border: 1px solid transparent;
       border-radius: 8px;
       font-size: 13px;
+      font-weight: 400;
+      text-align: left;
+    }
+
+    .site-row:hover {
+      background: var(--surface-2-hover);
+      border-color: var(--border-strong);
+    }
+
+    .site-row:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+    }
+
+    /* Thin bar along the bottom: this site's share of the day */
+    .share {
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      height: 3px;
+      background: var(--accent);
+      opacity: 0.45;
+      border-radius: 0 2px 2px 0;
+    }
+
+    .site-pct {
+      flex: none;
+      margin-left: 10px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .show-all {
+      display: block;
+      width: 100%;
+      margin-top: 4px;
+      padding: 8px;
+      background: none;
+      color: var(--accent-text);
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .show-all:hover {
+      background: var(--surface-2);
+    }
+
+    /* ---- Site detail view ---- */
+    .detail-header {
       display: flex;
-      justify-content: space-between;
       align-items: center;
-      transition: all 0.15s;
-      border: 1px solid transparent;
+      gap: 10px;
+      margin-bottom: 20px;
+      min-width: 0;
     }
-    
-    li:hover {
-      background: #ecf0f1;
-      border-color: #d5d5d5;
+
+    .back {
+      flex: none;
+      width: 32px;
+      height: 32px;
+      padding: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      font-size: 16px;
     }
-    
+
+    .back:hover {
+      background: var(--surface-2-hover);
+    }
+
+    .detail-header .favicon {
+      width: 24px;
+      height: 24px;
+      margin: 0;
+    }
+
+    .detail-header h2 {
+      margin: 0;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      display: block;
+    }
+
+    .trend {
+      margin-top: 4px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    .favicon {
+      flex: none;
+      width: 18px;
+      height: 18px;
+      margin-right: 10px;
+      border-radius: 4px;
+    }
+
+    .favicon.letter {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--surface-2-hover);
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
     .site-name {
       font-weight: 500;
       flex: 1;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
-      color: #34495e;
+      color: var(--text-2);
     }
-    
+
     .site-time {
       font-weight: 600;
       margin-left: 12px;
-      color: #3498db;
+      color: var(--accent-text);
     }
-    
+
     .actions {
       display: flex;
       gap: 8px;
       margin-top: 14px;
     }
-    
+
     button {
       flex: 1;
       padding: 11px 18px;
@@ -140,23 +353,23 @@
       transition: all 0.15s;
       font-family: inherit;
     }
-    
+
     #resetBtn {
-      background: white;
-      color: #e74c3c;
-      border: 1.5px solid #e74c3c;
+      background: var(--surface);
+      color: var(--danger);
+      border: 1.5px solid var(--danger);
     }
-    
+
     #resetBtn:hover {
-      background: #e74c3c;
-      color: white;
+      background: var(--danger);
+      color: var(--on-danger);
     }
-    
+
     a {
       flex: 1;
       padding: 11px 18px;
-      background: #3498db;
-      color: white;
+      background: var(--accent);
+      color: var(--on-accent);
       text-decoration: none;
       border-radius: 8px;
       font-size: 13px;
@@ -165,63 +378,92 @@
       transition: all 0.15s;
       display: block;
     }
-    
+
     a:hover {
-      background: #2980b9;
+      background: var(--accent-hover);
     }
-    
-    .empty-state {
+
+    li.empty-state,
+    li.empty-state:hover {
+      display: block;
+      background: transparent;
+      border-color: transparent;
       text-align: center;
       padding: 20px;
-      color: #95a5a6;
+      color: var(--muted-2);
       font-size: 13px;
     }
 
     ::-webkit-scrollbar {
       width: 8px;
     }
-    
+
     ::-webkit-scrollbar-track {
       background: transparent;
     }
-    
+
     ::-webkit-scrollbar-thumb {
-      background: #d5d5d5;
+      background: var(--scroll-thumb);
       border-radius: 4px;
     }
-    
+
     ::-webkit-scrollbar-thumb:hover {
-      background: #bdc3c7;
+      background: var(--scroll-thumb-hover);
     }
   </style>
 </head>
 <body>
   <div class="container">
-    <div class="header">
-      <h2>
-        <img src="icons/icon48.png" alt="Screen Time" class="icon">
-        Screen Time
-      </h2>
-    </div>
+    <!-- Main view: all sites -->
+    <div id="mainView">
+      <div class="header">
+        <h2>
+          <img src="icons/icon48.png" alt="Screen Time" class="icon">
+          Screen Time
+        </h2>
+      </div>
 
-    <div class="card">
-      <div class="time" id="total">Loading…</div>
-      <div class="small">Active time today</div>
-    </div>
+      <div class="card">
+        <div class="time" id="total">Loading…</div>
+        <div class="small" id="dayLabel">Active time today</div>
+        <div class="week" id="week" role="group" aria-label="Active time, last 7 days"></div>
+        <div class="week-summary" id="weekSummary"></div>
+        <div class="trend" id="weekTrend"></div>
+      </div>
 
-    <div class="card">
-      <h3>By Website</h3>
-      <div class="sites-wrapper">
-        <ul id="sites"></ul>
+      <div class="card">
+        <h3 id="sitesTitle">By Website</h3>
+        <div class="sites-wrapper">
+          <ul id="sites"></ul>
+        </div>
+        <button class="show-all" id="showAllBtn" hidden></button>
+      </div>
+
+      <div class="actions">
+        <button id="resetBtn">Reset Today</button>
+        <a href="options.html" target="_blank">Settings</a>
       </div>
     </div>
 
-    <div class="actions">
-      <button id="resetBtn">Reset Today</button>
-      <a href="options.html" target="_blank">Settings</a>
+    <!-- Detail view: one site -->
+    <div id="siteView" hidden>
+      <div class="detail-header">
+        <button class="back" id="backBtn" aria-label="Back to all sites" title="Back">←</button>
+        <span id="siteIcon"></span>
+        <h2 id="siteTitle"></h2>
+      </div>
+
+      <div class="card">
+        <div class="time" id="siteTotal"></div>
+        <div class="small" id="siteDayLabel"></div>
+        <div class="week" id="siteWeek" role="group" aria-label="Time on this site, last 7 days"></div>
+        <div class="week-summary" id="siteSummary"></div>
+        <div class="trend" id="siteTrend"></div>
+      </div>
     </div>
   </div>
 
+  <script src="common.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>

@@ -1,0 +1,102 @@
+/* theme.css - color tokens shared by the popup and the settings page.
+   Theme is chosen by <html data-theme="light|dark">; no attribute = follow the system. */
+
+:root {
+  color-scheme: light;
+  --bg: #f8f9fa;
+  --surface: #ffffff;
+  --surface-2: #f8f9fa;
+  --surface-2-hover: #ecf0f1;
+  --border: #e8e8e8;
+  --border-strong: #d5d5d5;
+  --text: #2c3e50;
+  --text-2: #34495e;
+  --muted: #7f8c8d;
+  --muted-2: #95a5a6;
+  --accent: #3498db;
+  --accent-hover: #2980b9;
+  --accent-text: #2f86c6;
+  --on-accent: #ffffff;
+  --danger: #e74c3c;
+  --on-danger: #ffffff;
+  --shadow: rgba(0, 0, 0, 0.08);
+  --focus-ring: rgba(52, 152, 219, 0.15);
+  --scroll-thumb: #d5d5d5;
+  --scroll-thumb-hover: #bdc3c7;
+  --success-bg: #d4edda;
+  --success-text: #155724;
+  --success-border: #c3e6cb;
+  --info-bg: #ecf0f1;
+  --error-bg: #f8d7da;
+  --error-text: #721c24;
+  --error-border: #f5c6cb;
+  --error-ring: rgba(231, 76, 60, 0.15);
+}
+
+/* Dark values: applied when the system is dark (unless Light is forced) ... */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #18191b;
+    --surface: #232427;
+    --surface-2: #2b2c30;
+    --surface-2-hover: #34353a;
+    --border: #36373c;
+    --border-strong: #46474d;
+    --text: #e8eaed;
+    --text-2: #c9ccd1;
+    --muted: #9aa0a6;
+    --muted-2: #80868b;
+    --accent: #3498db;
+    --accent-hover: #2b82bd;
+    --accent-text: #6cb6e8;
+    --on-accent: #ffffff;
+    --danger: #ef6b5e;
+    --on-danger: #18191b;
+    --shadow: rgba(0, 0, 0, 0.4);
+    --focus-ring: rgba(93, 173, 226, 0.3);
+    --scroll-thumb: #46474d;
+    --scroll-thumb-hover: #5a5b61;
+    --success-bg: #1e3a26;
+    --success-text: #8fd19e;
+    --success-border: #2d5a3a;
+    --info-bg: #2b2c30;
+    --error-bg: #3d1f1d;
+    --error-text: #f5a39b;
+    --error-border: #5c2b27;
+    --error-ring: rgba(239, 107, 94, 0.3);
+  }
+}
+
+/* ... or when Dark is forced in Settings. Keep in sync with the block above. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #18191b;
+  --surface: #232427;
+  --surface-2: #2b2c30;
+  --surface-2-hover: #34353a;
+  --border: #36373c;
+  --border-strong: #46474d;
+  --text: #e8eaed;
+  --text-2: #c9ccd1;
+  --muted: #9aa0a6;
+  --muted-2: #80868b;
+  --accent: #3498db;
+  --accent-hover: #2b82bd;
+  --accent-text: #6cb6e8;
+  --on-accent: #ffffff;
+  --danger: #ef6b5e;
+  --on-danger: #18191b;
+  --shadow: rgba(0, 0, 0, 0.4);
+  --focus-ring: rgba(93, 173, 226, 0.3);
+  --scroll-thumb: #46474d;
+  --scroll-thumb-hover: #5a5b61;
+  --success-bg: #1e3a26;
+  --success-text: #8fd19e;
+  --success-border: #2d5a3a;
+  --info-bg: #2b2c30;
+  --error-bg: #3d1f1d;
+  --error-text: #f5a39b;
+  --error-border: #5c2b27;
+  --error-ring: rgba(239, 107, 94, 0.3);
+}

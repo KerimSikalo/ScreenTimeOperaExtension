@@ -1,44 +1,49 @@
-(function() {
-  let pingInterval = null;
-  let lastActivity = Date.now();
+(function () {
   const ACTIVITY_EVENTS = ['mousemove', 'keydown', 'mousedown', 'touchstart', 'scroll'];
-  const hostname = location.hostname || location.href;
+  const CHECK_INTERVAL_MS = 2000;
+
+  // file:// pages have no hostname, so group them all under one label.
+  const hostname = location.hostname ||
+    (location.protocol === 'file:' ? 'Local files' : location.protocol.replace(':', ''));
+
   let idleThreshold = 60;
+  let lastActivity = Date.now();
+  let pingInterval = null;
+  let checkInterval = null;
+
+  function contextAlive() {
+    return !!(chrome.runtime && chrome.runtime.id);
+  }
+
+  // The extension was reloaded or removed: stop everything for good.
+  function shutdown() {
+    stopPinging();
+    clearInterval(checkInterval);
+    ACTIVITY_EVENTS.forEach(evt => window.removeEventListener(evt, onActivity));
+    document.removeEventListener('visibilitychange', onReturn);
+    window.removeEventListener('focus', onReturn);
+    window.removeEventListener('blur', evaluate);
+  }
 
   function safeSendMessage(msg) {
-    if (!chrome.runtime || !chrome.runtime.id) return; // <--- provjera
+    if (!contextAlive()) return shutdown();
     try {
       chrome.runtime.sendMessage(msg, () => {
-        if (chrome.runtime.lastError) {
-          const m = chrome.runtime.lastError.message || "";
-          if (!m.includes("Extension context invalidated")) {
-            console.warn("Message error:", m);
-          }
+        const err = chrome.runtime.lastError;
+        if (err && !(err.message || '').includes('Extension context invalidated')) {
+          console.warn('Message error:', err.message);
         }
       });
     } catch (e) {
-      if (!String(e).includes("Extension context invalidated")) {
-        console.error("sendMessage failed:", e);
-      }
+      if (String(e).includes('Extension context invalidated')) shutdown();
+      else console.error('sendMessage failed:', e);
     }
   }
-
-  chrome.storage.local.get(['settings'], res => {
-    if (res.settings && res.settings.idleThresholdSeconds)
-      idleThreshold = res.settings.idleThresholdSeconds;
-  });
 
   function startPinging() {
     if (pingInterval) return;
     safeSendMessage({ type: 'ping', hostname });
-    pingInterval = setInterval(() => {
-      safeSendMessage({ type: 'ping', hostname });
-    }, 1000);
-
-    // Ako ekstenzija nestane - automatski prekini pinganje
-    setInterval(() => {
-      if (!chrome.runtime || !chrome.runtime.id) stopPinging();
-    }, 3000);
+    pingInterval = setInterval(() => safeSendMessage({ type: 'ping', hostname }), 1000);
   }
 
   function stopPinging() {
@@ -47,32 +52,63 @@
     pingInterval = null;
   }
 
-  function userBecameActive() {
-    lastActivity = Date.now();
-    if (document.visibilityState === 'visible' && document.hasFocus()) startPinging();
+  function pageInForeground() {
+    return document.visibilityState === 'visible' && document.hasFocus();
   }
 
-  function maybeStopIfIdle() {
+  // Audible video/audio counts as activity (watching without touching the mouse).
+  function isMediaPlaying() {
+    return Array.from(document.querySelectorAll('video, audio')).some(m =>
+      !m.paused && !m.ended && !m.muted && m.volume > 0 && m.readyState > 2
+    );
+  }
+
+  function evaluate() {
     const idleSeconds = (Date.now() - lastActivity) / 1000;
-    if (idleSeconds >= idleThreshold) stopPinging();
+    if (pageInForeground() && idleSeconds < idleThreshold) startPinging();
+    else stopPinging();
   }
 
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible' && document.hasFocus()) {
-      if ((Date.now() - lastActivity) / 1000 < idleThreshold) startPinging();
-    } else stopPinging();
-  });
+  function onActivity() {
+    lastActivity = Date.now();
+    evaluate();
+  }
 
-  window.addEventListener('focus', () => {
-    if ((Date.now() - lastActivity) / 1000 < idleThreshold) startPinging();
-  });
+  function periodicCheck() {
+    if (!contextAlive()) return shutdown();
+    if (pageInForeground() && isMediaPlaying()) lastActivity = Date.now();
+    evaluate();
+  }
 
-  window.addEventListener('blur', () => stopPinging());
+  function applySettings(settings) {
+    // Clamp to the range allowed in Settings (10 s – 60 min), in case an older value is stored.
+    if (settings && settings.idleThresholdSeconds) {
+      idleThreshold = Math.min(3600, Math.max(10, settings.idleThresholdSeconds));
+    }
+  }
 
-  ACTIVITY_EVENTS.forEach(evt => {
-    window.addEventListener(evt, userBecameActive, { passive: true });
-  });
+  function loadSettings() {
+    if (!contextAlive()) return;
+    chrome.storage.local.get(['settings'], res => {
+      applySettings(res.settings);
+      evaluate();
+    });
+  }
 
-  setInterval(maybeStopIfIdle, 2000);
-  if (document.visibilityState === 'visible' && document.hasFocus()) userBecameActive();
+  // Re-read settings when the user comes back to this tab, so a new idle threshold
+  // applies without a reload. (Deliberately no storage.onChanged listener: today's
+  // data is written every second, which would wake every open tab every second.)
+  function onReturn() {
+    if (pageInForeground()) loadSettings();
+    evaluate();
+  }
+
+  loadSettings();
+  document.addEventListener('visibilitychange', onReturn);
+  window.addEventListener('focus', onReturn);
+  window.addEventListener('blur', evaluate);
+  ACTIVITY_EVENTS.forEach(evt => window.addEventListener(evt, onActivity, { passive: true }));
+
+  checkInterval = setInterval(periodicCheck, CHECK_INTERVAL_MS);
+  evaluate();
 })();
