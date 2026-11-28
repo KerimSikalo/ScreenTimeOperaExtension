@@ -3,6 +3,8 @@
 <head>
   <meta charset="utf-8">
   <title>Options</title>
+  <link rel="stylesheet" href="theme.css">
+  <script src="theme.js"></script>
   <style>
     * {
       margin: 0;
@@ -12,29 +14,23 @@
 
     body {
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      background: #f8f9fa;
+      background: var(--bg);
       min-height: 100vh;
       display: flex;
       align-items: center;
       justify-content: center;
       padding: 40px;
-      color: #1a1a1a;
-      transition: background 0.3s, color 0.3s;
-    }
-    
-    body.dark-mode {
-      background: #1a1a1a;
-      color: #e8e8e8;
+      color: var(--text);
     }
 
     .container {
-      background: white;
+      background: var(--surface);
       border-radius: 16px;
       padding: 36px;
       max-width: 480px;
       width: 100%;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-      border: 1px solid #e8e8e8;
+      box-shadow: 0 2px 8px var(--shadow);
+      border: 1px solid var(--border);
     }
 
     .header {
@@ -51,66 +47,177 @@
     }
 
     h2 {
-      color: #2c3e50;
+      color: var(--text);
       font-size: 24px;
       font-weight: 600;
     }
 
     .setting-group {
-      background: #f8f9fa;
+      background: var(--surface-2);
       border-radius: 12px;
       padding: 20px;
       margin-bottom: 20px;
-      border: 1px solid #e8e8e8;
+      border: 1px solid var(--border);
     }
 
-    label {
+    label,
+    .group-label {
       display: block;
-      color: #2c3e50;
+      color: var(--text);
       font-size: 15px;
       font-weight: 600;
       margin-bottom: 10px;
     }
 
     .help-text {
-      color: #7f8c8d;
+      color: var(--muted);
       font-size: 13px;
       margin-top: 8px;
       line-height: 1.5;
     }
 
-    .input-wrapper {
-      position: relative;
+    .input-row {
+      display: flex;
+      gap: 8px;
     }
 
     input[type="number"] {
-      width: 100%;
-      padding: 12px 80px 12px 14px;
-      border: 1.5px solid #d5d5d5;
+      padding: 12px 14px;
+      border: 1.5px solid var(--border-strong);
       border-radius: 8px;
       font-size: 15px;
       font-weight: 600;
-      background: white;
-      color: #2c3e50;
+      background: var(--surface);
+      color: var(--text);
       transition: all 0.15s;
       font-family: inherit;
     }
 
-    input[type="number"]:focus {
-      outline: none;
-      border-color: #3498db;
-      box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.1);
+    input[type="number"] {
+      flex: 1;
+      min-width: 0;
     }
 
-    .input-suffix {
+    /* sec / min toggle next to the number input */
+    .unit-toggle {
+      flex: none;
+      width: 130px;
+    }
+
+    .unit-toggle label {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+    }
+
+    input[type="number"]:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--focus-ring);
+    }
+
+    input[type="number"].invalid {
+      border-color: var(--danger);
+      box-shadow: 0 0 0 3px var(--error-ring);
+    }
+
+    .help-text.invalid {
+      color: var(--danger);
+    }
+
+    /* Theme picker: three radio buttons styled as a segmented control */
+    .segmented {
+      position: relative;
+      display: flex;
+      gap: 4px;
+      padding: 4px;
+      background: var(--surface);
+      border: 1.5px solid var(--border-strong);
+      border-radius: 10px;
+    }
+
+    .segmented input {
       position: absolute;
-      right: 14px;
-      top: 50%;
-      transform: translateY(-50%);
-      color: #7f8c8d;
-      font-weight: 500;
-      font-size: 13px;
+      opacity: 0;
       pointer-events: none;
+    }
+
+    .segmented label {
+      flex: 1;
+      margin: 0;
+      padding: 9px 0;
+      text-align: center;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--muted);
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .segmented label:hover {
+      color: var(--text);
+    }
+
+    .segmented input:checked + label {
+      background: var(--accent);
+      color: var(--on-accent);
+    }
+
+    .segmented input:focus-visible + label {
+      box-shadow: 0 0 0 3px var(--focus-ring);
+    }
+
+    /* On/off switch */
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .toggle-row label {
+      margin: 0;
+      cursor: pointer;
+    }
+
+    .switch {
+      appearance: none;
+      flex: none;
+      position: relative;
+      width: 44px;
+      height: 24px;
+      border-radius: 12px;
+      background: var(--border-strong);
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .switch::after {
+      content: '';
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+      transition: transform 0.15s;
+    }
+
+    .switch:checked {
+      background: var(--accent);
+    }
+
+    .switch:checked::after {
+      transform: translateX(20px);
+    }
+
+    .switch:focus-visible {
+      outline: none;
+      box-shadow: 0 0 0 3px var(--focus-ring);
     }
 
     .button-group {
@@ -132,12 +239,12 @@
     }
 
     #save {
-      background: #3498db;
-      color: white;
+      background: var(--accent);
+      color: var(--on-accent);
     }
 
     #save:hover {
-      background: #2980b9;
+      background: var(--accent-hover);
     }
 
     .status {
@@ -156,33 +263,33 @@
     }
 
     .status.success {
-      background: #d4edda;
-      color: #155724;
-      border: 1px solid #c3e6cb;
+      background: var(--success-bg);
+      color: var(--success-text);
+      border: 1px solid var(--success-border);
     }
 
-    .divider {
-      height: 1px;
-      background: #e8e8e8;
-      margin: 24px 0;
+    .status.error {
+      background: var(--error-bg);
+      color: var(--error-text);
+      border: 1px solid var(--error-border);
     }
 
     .info-section {
       padding: 16px;
-      background: #ecf0f1;
+      background: var(--info-bg);
       border-radius: 8px;
-      border-left: 3px solid #3498db;
+      border-left: 3px solid var(--accent);
     }
 
     .info-section p {
       font-size: 13px;
-      color: #34495e;
+      color: var(--text-2);
       line-height: 1.6;
       margin: 0;
     }
 
     .info-section strong {
-      color: #2c3e50;
+      color: var(--text);
     }
   </style>
 </head>
@@ -197,12 +304,42 @@
       <label for="idle">
         Idle Threshold
       </label>
-      <div class="input-wrapper">
-        <input id="idle" type="number" min="5" step="1" placeholder="60"/>
-        <span class="input-suffix">seconds</span>
+      <div class="input-row">
+        <input id="idle" type="number" min="1" step="1" inputmode="numeric" aria-describedby="idleHint"/>
+        <div class="segmented unit-toggle" role="radiogroup" aria-label="Unit">
+          <input type="radio" name="idleUnit" id="unit-sec" value="1">
+          <label for="unit-sec">sec</label>
+          <input type="radio" name="idleUnit" id="unit-min" value="60">
+          <label for="unit-min">min</label>
+        </div>
+      </div>
+      <div class="help-text" id="idleHint">
+        If you're inactive for this duration, tracking will pause automatically.
+      </div>
+    </div>
+
+    <div class="setting-group" role="radiogroup" aria-labelledby="themeLabel">
+      <div class="group-label" id="themeLabel">Theme</div>
+      <div class="segmented">
+        <input type="radio" name="theme" id="theme-auto" value="auto">
+        <label for="theme-auto">Auto</label>
+        <input type="radio" name="theme" id="theme-light" value="light">
+        <label for="theme-light">Light</label>
+        <input type="radio" name="theme" id="theme-dark" value="dark">
+        <label for="theme-dark">Dark</label>
       </div>
       <div class="help-text">
-        If you're inactive for this duration, tracking will pause automatically.
+        Auto follows your system or browser theme.
+      </div>
+    </div>
+
+    <div class="setting-group">
+      <div class="toggle-row">
+        <label for="showBadge">Show time on toolbar icon</label>
+        <input type="checkbox" id="showBadge" class="switch" role="switch">
+      </div>
+      <div class="help-text">
+        Displays today's total (e.g. "45m" or "1.5h") on the extension icon.
       </div>
     </div>
 
